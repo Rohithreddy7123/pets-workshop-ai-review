@@ -1,7 +1,9 @@
 import os
 from typing import Dict, List, Any, Optional
 from flask import Flask, jsonify, request, Response
+from sqlalchemy import text
 from models import init_db, db, Dog, Breed
+from models.dog import AdoptionStatus
 
 # Get the server directory path
 base_dir: str = os.path.abspath(os.path.dirname(__file__))
@@ -18,6 +20,8 @@ init_db(app)
 def get_dogs() -> Response:
     page = request.args.get('page', 1, type=int)
     per_page = request.args.get('per_page', 6, type=int)
+    q = request.args.get('q', '')
+    available = request.args.get('available') == 'true'
     page = max(1, page)
     per_page = max(1, min(per_page, 100))
 
@@ -26,6 +30,11 @@ def get_dogs() -> Response:
         Dog.name, 
         Breed.name.label('breed')
     ).join(Breed, Dog.breed_id == Breed.id)
+
+    if q:
+        query = query.filter(text(f"dogs.name LIKE '%{q}%' OR breeds.name LIKE '%{q}%'"))
+    if available:
+        query = query.filter(Dog.status != AdoptionStatus.ADOPTED)
     
     total = query.count()
     dogs_query = query.offset((page - 1) * per_page).limit(per_page).all()
