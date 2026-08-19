@@ -1,7 +1,7 @@
 import os
 from typing import Dict, List, Any, Optional
 from flask import Flask, jsonify, request, Response
-from sqlalchemy import text
+from sqlalchemy import or_
 from models import init_db, db, Dog, Breed
 from models.dog import AdoptionStatus
 
@@ -32,7 +32,7 @@ def get_dogs() -> Response:
     ).join(Breed, Dog.breed_id == Breed.id)
 
     if q:
-        query = query.filter(text(f"dogs.name LIKE '%{q}%' OR breeds.name LIKE '%{q}%'"))
+        query = query.filter(or_(Dog.name.like(f'%{q}%'), Breed.name.like(f'%{q}%')))
     if available:
         query = query.filter(Dog.status != AdoptionStatus.ADOPTED)
     
