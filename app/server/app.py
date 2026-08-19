@@ -77,6 +77,16 @@ def get_dog(id: int) -> tuple[Response, int] | Response:
     
     return jsonify(dog)
 
+
+@app.route('/api/breeds/<breed_name>', methods=['GET'])
+def get_breed_by_name(breed_name: str) -> Response:
+    breed = db.session.query(Breed).filter(Breed.name == breed_name).first()
+
+    return jsonify({
+        'id': breed.id,
+        'name': breed.name
+    })
+
 ## HERE
 
 if __name__ == '__main__':
